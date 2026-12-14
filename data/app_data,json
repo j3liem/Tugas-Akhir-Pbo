@@ -1,0 +1,52 @@
+{
+  "order_counter": 0,
+  "products": [
+    {
+      "product_id": "P001",
+      "name": "Laptop Gaming X1",
+      "price": 15000000.0,
+      "stock": 5
+    },
+    {
+      "product_id": "P002",
+      "name": "Mouse Wireless",
+      "price": 150000.0,
+      "stock": 50
+    },
+    {
+      "product_id": "P003",
+      "name": "Keyboard Mekanik",
+      "price": 750000.0,
+      "stock": 20
+    },
+    {
+      "product_id": "P004",
+      "name": "Headset Pro (Diskon 25%)",
+      "price": 450000.0,
+      "stock": 10
+    }
+  ],
+  "customers": [
+    {
+      "customer_id": "C001",
+      "name": "Budi Santoso",
+      "email": "budi@mail.com",
+      "payment": {
+        "type": "credit_card",
+        "card_number": "4111111111111111",
+        "credit_limit": 20000000.0
+      }
+    },
+    {
+      "customer_id": "C002",
+      "name": "Sari Lumintang",
+      "email": "sari@mail.com",
+      "payment": {
+        "type": "ewallet",
+        "phone_number": "081234567890",
+        "balance": 500000.0
+      }
+    }
+  ],
+  "orders": []
+}
