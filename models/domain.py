@@ -1,4 +1,3 @@
-models/domain.py
 """Kelas konkret: Inheritance, Composition, Aggregation, Enkapsulasi."""
 
 from typing import Any
@@ -6,7 +5,9 @@ from typing import Any
 from exceptions.custom_exceptions import (
     InsufficientStockError,
     InvalidPriceError,
+    InvalidQuantityError,
     InvalidStockError,
+    PaymentFailedError,
     ValidationError,
 )
 from models.base import PaymentGateway
@@ -186,3 +187,77 @@ class Customer:
                    build_gateway(data["payment"]))
 
 
+# =============================================================================
+# COMPOSITION: Order memiliki OrderItem yang dibuat di dalam Order
+# =============================================================================
+class OrderItem:
+    """Bagian dari Order; tidak punya arti tanpa Order-nya."""
+
+    def __init__(self, product: Product, quantity: int) -> None:
+        self.product: Product = product            # referensi (aggregation)
+        self.quantity: int = quantity
+        self.unit_price: float = product.price     # snapshot harga saat pesan
+
+    @property
+    def subtotal(self) -> float:
+        return self.unit_price * self.quantity
+
+
+class Order:
+    """Pesanan. Customer & Product = Aggregation, OrderItem = Composition."""
+
+    def __init__(self, order_id: str, customer: Customer) -> None:
+        self.order_id: str = order_id
+        self.customer: Customer = customer         # AGGREGATION
+        self.status: str = "PENDING"
+        self.__items: list[OrderItem] = []         # COMPOSITION (dibuat internal)
+
+    @property
+    def items(self) -> tuple[OrderItem, ...]:
+        return tuple(self.__items)
+
+    def add_item(self, product: Product, quantity: int) -> None:
+        if not isinstance(quantity, int) or quantity < 1:
+            raise InvalidQuantityError("Jumlah pembelian minimal 1.")
+        already = sum(i.quantity for i in self.__items if i.product is product)
+        if already + quantity > product.stock:
+            raise InsufficientStockError(product.name, already + quantity, product.stock)
+        self.__items.append(OrderItem(product, quantity))   # dibuat di sini
+
+    @property
+    def subtotal(self) -> float:
+        return sum(item.subtotal for item in self.__items)
+
+    @property
+    def tax(self) -> float:
+        return Product.calculate_tax(self.subtotal)
+
+    @property
+    def grand_total(self) -> float:
+        return self.subtotal + self.tax
+
+    def checkout(self) -> None:
+        """Bayar lalu kurangi stok. Stok baru dikurangi jika pembayaran sukses."""
+        if not self.__items:
+            raise ValidationError("Pesanan kosong, tidak dapat di-checkout.")
+        if not self.customer.payment_gateway.process_payment(self.grand_total):
+            raise PaymentFailedError(
+                f"Pembayaran Rp{self.grand_total:,.0f} ditolak oleh "
+                f"{self.customer.payment_gateway.provider_name}."
+            )
+        for item in self.__items:
+            item.product.reduce_stock(item.quantity)
+        self.status = "PAID"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "order_id": self.order_id,
+            "customer_id": self.customer.customer_id,
+            "status": self.status,
+            "items": [
+                {"product_id": i.product.product_id, "quantity": i.quantity,
+                 "unit_price": i.unit_price}
+                for i in self.__items
+            ],
+            "grand_total": self.grand_total,
+        }
